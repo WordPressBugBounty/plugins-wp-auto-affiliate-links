@@ -347,10 +347,15 @@ function aalKWSuggestionAjax(){
 add_action('wp_ajax_aal_get_ai_keywords', 'aal_ajax_get_ai_keywords');
 
 function aal_ajax_get_ai_keywords() {
+	
+	if ( ! current_user_can( 'publish_pages' ) ) {
+        wp_send_json_error( 'Unauthorized.', 403 );
+    }
+    
     check_ajax_referer('aal-ajax-nonce', 'aal_nonce');
     
-    $product_hint = isset($_POST['product_hint']) ? sanitize_text_field($_POST['product_hint']) : '';
-    $affiliate_url = isset($_POST['affiliate_url']) ? esc_url_raw($_POST['affiliate_url']) : '';
+	$product_hint  = isset( $_POST['product_hint'] ) ? sanitize_text_field( wp_unslash( $_POST['product_hint'] ) ) : '';
+    $affiliate_url = isset( $_POST['affiliate_url'] ) ? esc_url_raw( wp_unslash( $_POST['affiliate_url'] ), array( 'http', 'https' ) ) : '';
 
 	$post_data = [
         'apikey'  => get_option('aal_apikey'),

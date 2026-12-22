@@ -120,17 +120,30 @@ function aal_get_host_from_parse($url){
 
 
 function aal_get_remote_metadata($url, $depth = 0) {
-    if ($depth > 3) return false; 
+    if ($depth > 3) return false;
+    
+    
+    $validated_url = wp_http_validate_url( $url );
+    if ( ! $validated_url ) {
+        return false;
+    }
+
+    $scheme = wp_parse_url( $validated_url, PHP_URL_SCHEME );
+    if ( ! in_array( strtolower( (string) $scheme ), array( 'http', 'https' ), true ) ) {
+        return false;
+    } 
 
     $args = array(
         'timeout'     => 15,
         'redirection' => 5,
+        'reject_unsafe_urls' => true,
         'user-agent'  => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 AutoAffiliateLinks/6.0'
     );
 
-    $response = wp_remote_get($url, $args);
-    //return $response;
-    if (is_wp_error($response)) return false;
+    $response = wp_safe_remote_get( $validated_url, $args );
+    if ( is_wp_error( $response ) ) {
+        return false;
+    }
 
     $html = wp_remote_retrieve_body($response);
     $parsed_url = parse_url($url);
