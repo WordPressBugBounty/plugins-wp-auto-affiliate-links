@@ -873,7 +873,8 @@ function aalCopyCloak(el) {
 
 
 //Code for notification
-
+//Moded inline
+/* 
 
 jQuery(document).ready(function($) {
     $(document).on('click', '.aal-notice-dismiss-link', function(e) {
@@ -893,4 +894,4 @@ jQuery(document).ready(function($) {
         });
     });
 });
-
+*/ 

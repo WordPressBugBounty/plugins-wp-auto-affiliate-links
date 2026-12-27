@@ -4,7 +4,7 @@ Plugin Name: Auto Affiliate Links
 Plugin URI: https://autoaffiliatelinks.com
 Description: Auto add affiliate links to your blog content
 Author: Lucian Apostol
-Version: 6.9.9.5
+Version: 6.9.9.6
 Author URI: https://autoaffiliatelinks.com
 */
 
@@ -25,7 +25,14 @@ function aal_load_css() {
 }
 
 //Load javascript files used both for front and back end
-function aal_load_js($hook) {
+function aal_load_js( $hook ) {
+    if ( ! current_user_can( 'publish_pages' ) ) {
+        return;
+    }
+
+    if ( strpos( $hook, 'aal_' ) === false && strpos( $hook, 'auto-affiliate-links' ) === false ) {
+        return;
+    }
 	
 		wp_enqueue_style( 'wp-color-picker' );
 	

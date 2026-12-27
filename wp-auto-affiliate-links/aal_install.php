@@ -213,7 +213,7 @@ function aal_setup_new_blog($blog_id) {
 add_action('wpmu_new_blog', 'aal_setup_new_blog');
 
 
-define('AAL_NOTICE_VER', '2.2'); 
+define('AAL_NOTICE_VER', '2.3'); 
 
 function aal_admin_notice() {
     if (!current_user_can('publish_pages')) return;
@@ -221,6 +221,7 @@ function aal_admin_notice() {
     $dismissed_ver = get_option('aal_notice_dismissed_ver');
     
     if ($dismissed_ver !== AAL_NOTICE_VER && !get_option('aal_apikey')) {
+    	$dismiss_nonce = wp_create_nonce( 'aal-dismiss-notice-nonce' );
         ?>
         <div class="notice notice-info is-dismissible aal-notice-pro" data-notice-ver="<?php echo AAL_NOTICE_VER; ?>">
 				<p>
@@ -230,6 +231,24 @@ function aal_admin_notice() {
                 ?>
             </p>
         </div>
+        <script type="text/javascript">
+        jQuery(document).ready(function($) {
+            $(document).on('click', '.aal-notice-dismiss-link', function(e) {
+                e.preventDefault();
+                $(this).closest('.notice').find('.notice-dismiss').trigger('click');
+            });
+
+            $(document).on('click', '.aal-notice-pro .notice-dismiss', function() {
+                var version = $(this).closest('.notice').data('notice-ver');
+
+                $.post(<?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, {
+                    action: 'aal_dismiss_notice',
+                    version: version,
+                    security: <?php echo wp_json_encode( $dismiss_nonce ); ?>
+                });
+            });
+        });
+        </script>
         <?php
     }
 
@@ -246,12 +265,17 @@ function aal_admin_notice() {
 
 
 function aalDismissNotice() {
-    check_ajax_referer('aal-ajax-nonce', 'security');
-    
-    // We store the version number we are dismissing
-    $version = sanitize_text_field($_POST['version']);
-    update_option('aal_notice_dismissed_ver', $version);
-    
+    if ( ! current_user_can( 'publish_pages' ) ) {
+        wp_send_json_error( 'Unauthorized.', 403 );
+    }
+
+    check_ajax_referer( 'aal-dismiss-notice-nonce', 'security' );
+
+    $version = isset( $_POST['version'] ) ? sanitize_text_field( wp_unslash( $_POST['version'] ) ) : '';
+    if ( ! empty( $version ) ) {
+        update_option( 'aal_notice_dismissed_ver', $version );
+    }
+
     wp_send_json_success();
 }
 
